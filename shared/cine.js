@@ -9,8 +9,8 @@ import { Reflector } from '../vendor/objects/Reflector.js';
 import { RoundedBoxGeometry } from '../vendor/geometries/RoundedBoxGeometry.js';
 import { manager } from './three-kit.js';
 import { CEO, chainVideo, track, shoot, reducedMotion } from './content.js';
-import { openPanel, isOpen, isSide } from './panels.js';
-export { THREE, manager, RoundedBoxGeometry, openPanel, isOpen };
+import { openPanel, closePanel, setTabs, isOpen, isSide } from './panels.js';
+export { THREE, manager, RoundedBoxGeometry, openPanel, closePanel, setTabs, isOpen };
 
 export const q = new URLSearchParams(location.search);
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -20,7 +20,18 @@ export const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return 
 export const win = (a, b, x, e = .03) => smooth(a, a + e, x) * (1 - smooth(b - e, b, x));
 const texL = new THREE.TextureLoader(manager);
 export const img = (url, srgb = true) => { const t = texL.load(url); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+/** Waits for the file, not for the screen: decode() is put on hold while the tab is in the background */
+export const loaded = (im, src) => new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = src; });
 export const mobile = matchMedia('(max-width: 760px)').matches;
+
+/* A lamp that does not reach a pixel costs nothing there: the shading is skipped where its light is below what a screen can show,
+   or behind the surface. Same picture, and rooms with many lamps stay fluid. */
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,', `#ifdef USE_CLEARCOAT
+  if ( directLight.visible && max( directLight.color.r, max( directLight.color.g, directLight.color.b ) ) > .0015 )
+  #else
+  if ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0. && max( directLight.color.r, max( directLight.color.g, directLight.color.b ) ) > .0015 )
+  #endif
+  RE_Direct( directLight,`);
 
 /* ── Set: renderer, composer, grade ── */
 export function createSet(canvas, { fov = 38, bloom = .14, threshold = 1.05, radius = .6, exposure = 1, near = .05, far = 200, vignette = .35 } = {}) {
@@ -29,8 +40,11 @@ export function createSet(canvas, { fov = 38, bloom = .14, threshold = 1.05, rad
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, near, far);
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
-  composer.addPass(new RenderPass(scene, camera));
+  // only the scene needs smooth edges: it renders in its own 4x target, the effects work on a plain copy (same picture, far less memory traffic)
+  const raw = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }));
+  const first = new RenderPass(scene, camera), draw = first.render.bind(first), copy = new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tDiffuse, vUv); }' });
+  copy.material.blending = THREE.NoBlending; first.setSize = (w, h) => raw.setSize(w, h); first.render = (r, write, read, dt, mask) => { draw(r, write, raw, dt, mask); copy.render(r, read, raw); };
+  composer.addPass(first);
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), bloom, radius, threshold); composer.addPass(bloomPass);
   // very hot diamond hits must sparkle, not fog the frame
   const hp = bloomPass.materialHighPassFilter; hp.fragmentShader = hp.fragmentShader.replace('texture2D( tDiffuse, vUv )', 'min(texture2D( tDiffuse, vUv ), vec4(uMax))').replace('void main', 'uniform float uMax;\nvoid main'); hp.uniforms.uMax = { value: 2.2 }; hp.needsUpdate = true;
@@ -133,7 +147,7 @@ export function film({ vh = 800, caps = [], scenes = [], cue = 'Scroll to move t
   const box = document.createElement('div'); box.className = 'caps';
   box.innerHTML = caps.map((c, i) => `<${c.pos === 'low' ? 'p' : 'section'} class="cap ${c.pos}" data-i="${i}">${c.html}</${c.pos === 'low' ? 'p' : 'section'}>`).join('');
   const hud = document.createElement('header'); hud.className = 'hud';
-  hud.innerHTML = `<a class="mark" href="./" aria-label="CEO1.9, choose a version"><img src="${CEO.logoWhite}" alt="CEO1.9"></a><nav aria-label="Site"><button type="button" data-open="music">Music</button><button type="button" class="opt" data-open="videos">Live</button><button type="button" data-open="shoot">Shoot</button><button type="button" class="opt" data-open="drop">Drop</button><button type="button" data-open="contact">Contact</button><button type="button" data-sound aria-pressed="false">Sound off</button></nav>`;
+  hud.innerHTML = `<a class="mark" href="./" aria-label="CEO1.9, choose a version"><img src="${CEO.logoWhite}" alt="CEO1.9"></a><nav aria-label="Site"><button type="button" data-open="music">Music</button><button type="button" class="opt" data-open="videos">Live</button><button type="button" data-open="shoot">Portraits</button><button type="button" class="opt" data-open="drop">Drop</button><button type="button" data-open="contact">Contact</button><button type="button" data-sound aria-pressed="false">Sound off</button></nav>`;
   const nav = document.createElement('nav'); nav.className = 'rail'; nav.setAttribute('aria-label', 'Scenes'); nav.innerHTML = scenes.map((s, i) => `<button type="button" data-at="${s.at}"><span>${s.name}</span><i></i></button>`).join('');
   const hint = document.createElement('div'); hint.className = 'cue on'; hint.textContent = cue;
   document.body.append(bars, box, hud, nav, hint, reel);
@@ -152,7 +166,7 @@ export function film({ vh = 800, caps = [], scenes = [], cue = 'Scroll to move t
 }
 export function run(set, cb) { let last = performance.now(), t = 0, n = 0, acc = 0, warm = 0; const f = now => { const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; t += dt;
   // keep it fluid: trade a little resolution for speed when the machine struggles
-  if (document.body.classList.contains('live') && raw < .4 && ++warm > 50) { acc += raw; if (++n === 45) { const k = set.renderer.getPixelRatio(); if (acc / n > .0235 && k > .95) { set.renderer.setPixelRatio(Math.max(.95, k * .84)); set.resize(); warm = 20; } n = acc = 0; } }
+  if (document.body.classList.contains('live') && raw < .4 && ++warm > 50) { acc += raw; if (++n === 45) { const k = set.renderer.getPixelRatio(); if (acc / n > .0235 && k > .95) { set.renderer.setPixelRatio(Math.max(.95, k * .84)); set.resize(); warm = 20; } else if (acc / n > .03 && (set.slow = (set.slow ?? 0) + 1) < 4) { set.onSlow?.(); warm = 20; } n = acc = 0; } }
   if (!isOpen() || isSide()) { cb(t, dt); set.composer.render(dt); } requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
 /** Merge meshes that never move, one draw call per material. Pass the group that holds them. */
@@ -165,7 +179,8 @@ export function batch(root, skip = new Set()) {
 export function picker(set, tagOn = true) {
   const ray = new THREE.Raycaster(), v = new THREE.Vector2(), tag = document.createElement('div'); tag.className = 'tag'; tag.setAttribute('aria-hidden', 'true'); document.body.append(tag);
   const list = []; let hot = null, d0 = null; const root = o => { while (o && !o.userData.pick) o = o.parent; return o; };
-  const cast = e => { v.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight * 2 - 1)); ray.setFromCamera(v, set.camera); const h = ray.intersectObjects(list.filter(o => o.visible && !o.userData.pick.off), true)[0]; return h ? root(h.object) : null; };
+  const seen = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const cast = e => { v.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight * 2 - 1)); ray.setFromCamera(v, set.camera); const h = ray.intersectObjects(list.filter(o => seen(o) && !o.userData.pick.off), true)[0]; return h ? root(h.object) : null; };
   const live = e => e.target === set.canvas || e.target.classList?.contains('reel') || e.target === document.body || e.target === document.documentElement;
   addEventListener('pointermove', e => { hot = live(e) && !isOpen() ? cast(e) : null; document.body.style.cursor = hot ? 'pointer' : ''; tag.classList.toggle('on', !!hot && tagOn); if (hot) { tag.textContent = hot.userData.pick.label; tag.style.left = e.clientX + 'px'; tag.style.top = e.clientY + 'px'; } });
   addEventListener('pointerdown', e => { d0 = live(e) ? [e.clientX, e.clientY] : null; });
@@ -173,16 +188,31 @@ export function picker(set, tagOn = true) {
   return { add(o, label, act) { o.userData.pick = { label, act }; list.push(o); return o; }, get hot() { return hot; } };
 }
 
+/** Takes a product photo off its white background: only the white connected to the border goes, with a clean soft edge */
+export function cutWhite(c, th = 246) {
+  const w = c.width, h = c.height, x = c.getContext('2d', { willReadFrequently: true }), d = x.getImageData(0, 0, w, h), a = d.data, bg = new Uint8Array(w * h), st = [];
+  const go = i => { if (!bg[i] && (a[i * 4 + 3] < 128 || Math.min(a[i * 4], a[i * 4 + 1], a[i * 4 + 2]) >= th)) { bg[i] = 1; st.push(i); } };
+  for (let i = 0; i < w; i++) { go(i); go((h - 1) * w + i); } for (let j = 0; j < h; j++) { go(j * w); go(j * w + w - 1); }
+  while (st.length) { const i = st.pop(), u = i % w; if (u) go(i - 1); if (u < w - 1) go(i + 1); if (i >= w) go(i - w); if (i < w * (h - 1)) go(i + w); }
+  const R = 3, t = new Float32Array(w * h), o = new Float32Array(w * h), box = (src, dst, step, n, m, jump) => { for (let j = 0; j < m; j++) { let sum = 0; const b = j * jump; for (let k = -R; k <= R; k++) sum += src[b + clamp(k, 0, n - 1) * step]; for (let i = 0; i < n; i++) { dst[b + i * step] = sum / (2 * R + 1); sum += src[b + Math.min(n - 1, i + R + 1) * step] - src[b + Math.max(0, i - R) * step]; } } };
+  box(Float32Array.from(bg, v => 1 - v), t, 1, w, h, w); box(t, o, w, h, w, 1); for (let i = 0; i < w * h; i++) a[i * 4 + 3] = Math.min(bg[i] ? 0 : 255, 255 * smooth(.42, .72, o[i])); x.putImageData(d, 0, 0);
+}
+
 /* ── The shoot in relief: real photo, real depth, lit by the scene ── */
-const meta = await fetch(new URL('../assets/shoot/meta.json', import.meta.url)).then(r => r.json());
-export async function figure(n, { height = 1.85, relief = .17, boost = 1.5, rough = .62, seg = 170, normal = 1.1, env = .5 } = {}) {
-  const s = shoot[n - 1], m = meta[s.n], w = height * m.aspect;
-  manager.itemStart(s.h); const im = new Image(); im.src = s.h; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; manager.itemEnd(s.h);
-  const g = new THREE.PlaneGeometry(w, height, Math.max(24, Math.round(seg * m.aspect)), seg), p = g.attributes.position, uv = g.attributes.uv;
+const meta = await fetch(new URL('../assets/shoot/meta.json?v=d46d7ada', import.meta.url)).then(r => r.json());
+export async function figure(n, { height = 1.85, relief = .17, boost = 1.5, rough = .62, seg = 170, normal = 1.1, env = .5, wide = false } = {}) {
+  // wide: where the photograph cut through the jacket, the shoulder and the sleeve go on (…x- files)
+  const s0 = shoot[n - 1], m = meta[s0.n], e = wide && m.wide || { l: 0, r: 0, b: 0 }, x_ = f => wide && m.wide ? f.replace(/-(cut|h|n)\./, 'x-$1.') : f, s = { ...s0, h: x_(s0.h), cut: x_(s0.cut), nor: x_(s0.nor) }, w0 = height * m.aspect, w = w0 * (1 + e.l + e.r), H = height * (1 + e.b);
+  manager.itemStart(s.h); const im = new Image(); await loaded(im, s.h); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; manager.itemEnd(s.h);
+  const g = new THREE.PlaneGeometry(w, H, Math.max(24, Math.round(seg * w / H)), seg), p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) { const u = clamp(uv.getX(i)) * (c.width - 1), v = (1 - uv.getY(i)) * (c.height - 1), a = u | 0, b = v | 0, a1 = Math.min(a + 1, c.width - 1), b1 = Math.min(b + 1, c.height - 1), fu = u - a, fv = v - b, h = (X, Y) => d[(Y * c.width + X) * 4] / 255; p.setZ(i, mix(mix(h(a, b), h(a1, b), fu), mix(h(a, b1), h(a1, b1), fu), fv) * relief * height); }
-  g.translate(0, height / 2, 0);
+  g.translate(w0 * (e.r - e.l) / 2, H / 2 - height * e.b, 0);
   const mt = new THREE.MeshPhysicalMaterial({ map: img(s.cut), normalMap: img(s.nor, false), normalScale: new THREE.Vector2(normal, normal), color: new THREE.Color().setScalar(boost), roughness: rough, envMapIntensity: env, alphaTest: .5, alphaToCoverage: true, side: THREE.FrontSide });
-  const o = new THREE.Mesh(g, mt); o.castShadow = true; o.receiveShadow = false; o.userData.size = { w, h: height }; return o;
+  // 0: whole, 1: gone. He comes apart in flakes, never as a fading picture
+  const gone = { value: 0 }; if (wide) mt.onBeforeCompile = q => { q.uniforms.uGone = gone; q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
+  uniform float uGone; float gh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); } float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + 1.), f.x), f.y); }`)
+    .replace('#include <map_fragment>', `#include <map_fragment>\n  if (uGone > 0.) { float k = gn(vMapUv * 9.) * .5 + gn(vMapUv * 34.) * .3 + gn(vMapUv * 120.) * .2; if (k * .72 + (1. - vMapUv.y) * .0 + abs(vMapUv.x - .5) * -.3 + .15 < uGone * 1.04) discard; }`); };
+  const o = new THREE.Mesh(g, mt); o.castShadow = true; o.receiveShadow = false; o.userData.size = { w: w0, h: height }; o.userData.gone = gone; return o;
 }
 /** Where an image point (0..1 of the original photo) sits on a figure, local coordinates */
 export function spot(fig, n, px, py) { const m = meta[shoot[n - 1].n], { w, h } = fig.userData.size; const fw = w / (m.aspect * m.h) * (2774 / 4160), fh = h / m.h; return new THREE.Vector3((px - m.x) * fw, h / 2 - (py - m.y) * fh, 0); }
