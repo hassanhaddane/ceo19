@@ -205,7 +205,10 @@ $('#list').innerHTML = Object.entries(S).filter(([, v]) => !v.hidden).map(([k, v
 
 let yaw = 0, pit = 0, drag = null, dY = 0, dP = 0; $('#gl').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') drag = [e.clientX, e.clientY, dY, dP]; }); addEventListener('pointermove', e => { if (drag) { dY = C.clamp(drag[2] + (e.clientX - drag[0]) * .0045, -1.15, 1.15); dP = C.clamp(drag[3] + (e.clientY - drag[1]) * .002, -.2, .2); } }); addEventListener('pointerup', () => { drag = null; });
 const v3 = new THREE.Vector3(), dir = new THREE.Vector3(), aim = new THREE.Vector3(), pos = new THREE.Vector3(); let lastD = -1, shift = 0, swing = 0, swingTo = 0, atDoor = 1, peak = 0; const touch = matchMedia('(pointer: coarse)').matches, ease = k => k < .5 ? 4 * k ** 3 : 1 - Math.pow(-2 * k + 2, 3) / 2, inOut = k => k * k * (3 - 2 * k);
-C.run(set, (t, dt) => { F.update(dt); const en = C.score.energy(t); let bob = 0, roll = 0;
+C.run(set, (t, dt) => { F.update(dt);
+  // nothing under the lamps moves: freeze their shadows after 14 drawn seconds. A page opened in a background tab draws nothing, so never use a clock here
+  if (t > 14 && dl.shadow.autoUpdate && dl.shadow.map && top.shadow.map) dl.shadow.autoUpdate = top.shadow.autoUpdate = false;
+  const en = C.score.energy(t); let bob = 0, roll = 0;
   if (to) { k0 = Math.min(1, k0 + dt / dur); const e = inOut(k0) * .55 + ease(k0) * .45; path.getPointAt(C.clamp(e), pos); const sp = Math.sin(k0 * Math.PI); walked = e * path.L; bob = reducedMotion ? 0 : Math.sin(walked * 8.2) * .014 * sp; roll = reducedMotion ? 0 : Math.sin(walked * 4.1) * .006 * sp;
     aim.set(to[3], to[4], to[5]).sub(pos); const D = aim.length(); aim.divideScalar(D); const g = C.smooth(.02, .74, k0); dir.copy(dir0).lerp(aim, g); if (dir.lengthSq() < .02) dir.x += .3; dir.normalize().multiplyScalar(D); cam = [pos.x, pos.y, pos.z, pos.x + dir.x, pos.y + dir.y, pos.z + dir.z, C.mix(to.f0, to[6], e) + sp * 5]; if (k0 >= 1) { cam = to.slice(0, 7); to = null; const f = arrive; arrive = null; f?.(); } }
   const free = !away && !gate, ty = free ? (touch ? dY : -Math.sign(C.pointer.x) * Math.pow(Math.abs(C.pointer.x), 1.6) * .6) : 0, tp = free ? (touch ? dP : C.pointer.y * .2) : 0, kk = 1 - Math.exp(-dt * 3); yaw += (ty - yaw) * kk; pit += (tp - pit) * kk; shift += (side - shift) * (1 - Math.exp(-dt * 1.8));
@@ -229,7 +232,6 @@ C.run(set, (t, dt) => { F.update(dt); const en = C.score.energy(t); let bob = 0,
 window.film = { set, visit, back, S, set cam(v) { cam = v; to = null; }, get cam() { return cam; } };
 
 /* Opening: the corridor, the HKZ door, then you walk in */
-setTimeout(() => { for (const l of [dl, top]) l.shadow.autoUpdate = false; }, 14000);
 cam = tall ? [0, 1.32, CZ + 2.95, 0, 1.06, Z1, 50] : [.1, 1.3, CZ + 2.55, 0, 1.02, Z1, 46];
 const inside = () => { gate = false; atDoor = 0; doorL.intensity = airL.intensity = 0; swing = swingTo = 0; leaf.rotation.y = 0; hall.visible = leak.visible = false; leaf.userData.pick.off = true; for (const o of picks) o.userData.pick.off = false; };
 await doorIntro({ line: 'There’s a session behind this door.', ask: 'How loud do you want it?', enter: 'Open the door', open: skip => new Promise(res => { if (skip === true || reducedMotion) { cam = [...HOME]; inside(); return res(); }
