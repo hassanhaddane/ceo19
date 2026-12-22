@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CEO1.9 — Choose a version</title>
+<meta name="description" content="Two versions of the CEO1.9 world: the Studio and Face to face. Open one, then the other, and choose."><meta name="theme-color" content="#000000"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="preload" as="image" href="assets/choice/studio-off.webp"><link rel="preload" as="image" href="assets/choice/face-08.webp">
+<style>
+html, body { height: 100%; } body { background: #000; color: #f6faff; overflow: hidden; }
+.pick { position: fixed; inset: 0; display: flex; gap: 2px; background: #000; }
+.v { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; color: inherit; text-decoration: none; transition: flex-grow 1.1s cubic-bezier(.16, 1, .3, 1); outline-offset: -6px; isolation: isolate; }
+.v .pic { position: absolute; inset: -2.5%; will-change: transform; } .v img, .v canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+#s img { object-position: 50% 62%; } #s .on { opacity: var(--lit, 0); } #s .off { opacity: 1; }
+#f canvas { object-position: 50% 30%; opacity: calc(.38 + var(--lit, 0) * .62); }
+.v::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgb(0 0 0/.88) 78%); pointer-events: none; }
+.t { position: absolute; z-index: 2; left: clamp(22px, 4vw, 64px); right: 22px; bottom: clamp(30px, 6.5vh, 70px); display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(14px, 1.6vw, 28px); align-items: end; }
+.n { font: 400 clamp(88px, 13.5vw, 230px)/.78 var(--font-poster); color: #f6faff; transition: color .5s; } .hot .n { color: #e39a5f; }
+.t h2 { margin: 0 0 10px; font: 400 clamp(32px, 3.9vw, 66px)/.98 var(--font-poster); } .t p { margin: 0; max-width: 34ch; font: 400 clamp(15px, 1.15vw, 18px)/1.5 var(--font-body); color: #d3dbe1; text-wrap: pretty; }
+header { position: fixed; z-index: 5; inset: clamp(20px, 4vh, 42px) auto auto clamp(22px, 4vw, 64px); pointer-events: none; } header h1 { margin: 0; font: 500 clamp(17px, 1.5vw, 23px)/1.35 var(--font-body); text-shadow: 0 0 16px #000, 0 0 5px #000; }
+.fade { position: fixed; inset: 0; z-index: 9; background: #000; pointer-events: none; opacity: 1; transition: opacity .75s; } .in .fade { opacity: 0; } .out .fade { opacity: 1; }
+.out .go { flex-grow: 5; }
+@media (hover: hover) and (min-aspect-ratio: 1/1) { .v.hot { flex-grow: 1.5; } }
+@media (max-aspect-ratio: 1/1) { .pick { flex-direction: column; } .t { bottom: 24px; } .n { font-size: clamp(84px, 25vw, 150px); } .t h2 { font-size: clamp(30px, 9vw, 54px); margin-bottom: 6px; } #s img { object-position: 50% 68%; } #f canvas { object-position: 50% 12%; } header { top: max(16px, env(safe-area-inset-top)); } }
+</style>
+</head>
+<body>
+<header><h1>Two versions. Choose yours.</h1></header>
+<main class="pick">
+  <a class="v" id="s" href="studio"><span class="pic"><img class="off" src="assets/choice/studio-off.webp" alt=""><img class="on" style="filter: brightness(1.18)" src="assets/choice/studio-on.webp" alt=""></span><span class="t"><span class="n">1</span><span><h2>Studio</h2><p>A real room. You’re in the booth, your fans sit at the desk.</p></span></span></a>
+  <a class="v" id="f" href="face-to-face"><span class="pic"><canvas width="1100" height="948" aria-hidden="true"></canvas></span><span class="t"><span class="n">2</span><span><h2>Face to face</h2><p>Just you and them. Closer and closer, until they lift the mask.</p></span></span></a>
+</main>
+<div class="fade"></div>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), s = $('#s'), f = $('#f'), V = [s, f], N = 17, still = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(hover: none)').matches;
+  const cv = $('#f canvas'), x = cv.getContext('2d'), im = [], order = [...Array(N).keys()].sort((a, b) => Math.abs(a - 8) - Math.abs(b - 8)); let last = -1;
+  const near = i => { for (const k of [...Array(N).keys()].sort((a, b) => Math.abs(a - i) - Math.abs(b - i))) if (im[k]?.ok) return k; return -1; };
+  for (const i of order) { const m = new Image(); m.onload = () => { m.ok = true; last = -1; }; m.src = `assets/choice/face-${String(i).padStart(2, '0')}.webp`; im[i] = m; }
+  let px = innerWidth / 2, py = innerHeight / 2, a = 8, lit = [0, 0], hot = null, moved = false, t0 = performance.now();
+  const heat = e => { hot = e; V.forEach(v => v.classList.toggle('hot', v === e)); };
+  addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; if (e.pointerType === 'mouse') { moved = true; heat(e.target.closest?.('.v') || null); } });
+  document.documentElement.addEventListener('pointerleave', () => heat(null)); V.forEach(v => { v.addEventListener('focus', () => { if (v.matches(':focus-visible')) heat(v); }); v.addEventListener('blur', () => heat(null)); });
+  function frame(n) { const t = (n - t0) / 1000, r = f.getBoundingClientRect();
+    // the mask turns to whoever is choosing; the studio switches on when you come near it
+    const auto = !moved || touch, look = auto ? Math.sin(t * .7) * .75 : Math.max(-1, Math.min(1, (px - (r.left + r.width / 2)) / (innerWidth * .55))); if (!still) a += ((look + 1) * 8 - a) * .09; const i = near(Math.round(a)); if (i >= 0 && i !== last) { x.drawImage(im[i], 0, 0, cv.width, cv.height); last = i; }
+    const w = auto ? [.78 + .22 * Math.sin(t * .9), .92] : [hot === s ? 1 : .22, hot === f ? 1 : .35]; if (hot && auto) w[V.indexOf(hot)] = 1;
+    lit = lit.map((v, k) => v + (w[k] - v) * .06); s.style.setProperty('--lit', lit[0].toFixed(3)); f.style.setProperty('--lit', lit[1].toFixed(3));
+    if (!still && !auto) { const dx = (px / innerWidth - .5) * -14, dy = (py / innerHeight - .5) * -10; V.forEach(v => { v.firstElementChild.style.transform = `translate3d(${dx}px, ${dy}px, 0)`; }); }
+    requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+  V.forEach(v => v.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); v.classList.add('go'); document.body.classList.add('out'); setTimeout(() => { location.href = v.href; }, still ? 0 : 760); }));
+  addEventListener('pageshow', () => { document.body.classList.remove('out'); V.forEach(v => v.classList.remove('go')); requestAnimationFrame(() => document.body.classList.add('in')); });
+})();
+</script>
+</body>
+</html>

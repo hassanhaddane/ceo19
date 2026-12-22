@@ -1,0 +1,53 @@
+/* CEO1.9 — HKZ WORLD · shared foundation for the five mockups. */
+@font-face { font-family: 'Anton'; src: url('../pub/fonts/anton-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; src: url('../pub/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; src: url('../pub/fonts/barlow-condensed-latin-800-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DM Sans'; font-weight: 400; src: url('../pub/fonts/dm-sans-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DM Sans'; font-weight: 500; src: url('../pub/fonts/dm-sans-latin-500-normal.woff2') format('woff2'); font-display: swap; }
+
+:root {
+  /* Sampled from the supplied artwork (see src/styles/tokens.css). */
+  --ceo-blue: #3572a3;
+  --ceo-blue-deep: #173e60;
+  --ceo-ink: #0a1a2c;
+  --ceo-cream: #f0f1ee;
+  --ceo-black: #07090d;
+  /* The cursive neon of the BCP D'ARGENT sleeve. */
+  --neon: #8fdcff;
+  --neon-core: #e9f8ff;
+  --neon-glow: 0 0 2px #fff, 0 0 8px #8fdcff, 0 0 22px #3aa8ff, 0 0 48px #1b6fd1;
+  --chair-red: #b3262e;
+  --font-poster: 'Anton', 'Barlow Condensed', Impact, sans-serif;
+  --font-display: 'Barlow Condensed', Impact, sans-serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-script: 'Snell Roundhand', 'Brush Script MT', 'Segoe Script', cursive;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-snap: cubic-bezier(.7, 0, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--neon); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Mockup switcher — not part of the designs, only for reviewing them. */
+.mk-switch { position: fixed; z-index: 9999; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgb(7 9 13 / 78%); backdrop-filter: blur(10px); border: 1px solid rgb(255 255 255 / 14%); font: 600 12px/1 var(--font-display); letter-spacing: .04em; }
+.mk-switch a { text-decoration: none; color: #cfd8e0; padding: 7px 11px; border-radius: 999px; }
+.mk-switch a[aria-current='page'] { background: var(--ceo-cream); color: var(--ceo-black); }
+.mk-switch a:hover { color: #fff; }
+.mk-switch a[aria-current='page']:hover { color: var(--ceo-black); }
+.mk-switch .mk-toggle { display: none; }
+@media (max-width: 760px) {
+  .mk-switch { left: 10px; bottom: 10px; transform: none; flex-direction: column-reverse; align-items: stretch; border-radius: 18px; }
+  .mk-switch a { display: none; padding: 9px 12px; }
+  .mk-switch.open a { display: block; }
+  .mk-switch .mk-toggle { display: block; padding: 8px 12px; border-radius: 999px; color: #cfd8e0; font: inherit; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}

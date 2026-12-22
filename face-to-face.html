@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CEO1.9 — Face to face</title>
+<meta name="description" content="Come closer to CEO1.9: six releases, the new shoot and a mask you lift yourself."><meta name="theme-color" content="#000000">
+<script src="shared/review.js"></script>
+<link rel="stylesheet" href="shared/base.css"><link rel="stylesheet" href="shared/cine.css"><link rel="stylesheet" href="shared/intros.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<style>
+#hold { background: rgb(4 6 8/.86); position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; min-width: 260px; min-height: 54px; border-color: rgb(246 250 255/.55); } #hold::before { content: ''; position: absolute; inset: 0; background: var(--iris); transform: scaleX(var(--h, 0)); transform-origin: 0 50%; } #hold span { position: relative; }
+#ask { transition: opacity .8s; position: absolute; inset: auto 0 calc(9vh + 24px); text-align: center; display: grid; justify-items: center; gap: 14px; } .open #ask { opacity: 0; pointer-events: none; }
+.cap.full { inset: 0; translate: none; transform: none; } .cap.full p { margin: 0; font: 500 clamp(18px, 1.75vw, 25px)/1.38 var(--font-body); text-shadow: 0 0 16px #000, 0 0 4px #000; }
+#after { position: fixed; z-index: 33; left: clamp(22px, 7vw, 120px); top: 50%; translate: 0 -50%; max-width: 420px; opacity: 0; transition: opacity 1.2s .5s; pointer-events: none; } #after h2 { font: 400 clamp(46px, 7vw, 112px)/.9 var(--font-poster); margin: 0 0 16px; } #after p { font: 400 17px/1.55 var(--font-body); margin: 0 0 20px; } #after .row { display: flex; gap: 10px; flex-wrap: wrap; } .open #after { opacity: 1; } .open #after .row { pointer-events: auto; }
+#rt { font-size: clamp(42px, 5.3vw, 86px); } #relcap .row { margin-bottom: 26px; }
+.cap.left h2 { max-width: none; margin-bottom: 16px; } @media (min-width: 761px) { .cap.left { width: auto; } .cap.left > h2 { white-space: nowrap; } .cap.left p { max-width: 400px; } }
+.six { display: flex; gap: 7px; } .six button { width: 46px; height: 46px; padding: 0; opacity: .5; transition: opacity .25s, box-shadow .25s; } .six img { width: 100%; height: 100%; object-fit: cover; } .six button:hover { opacity: 1; } .six button[aria-current='true'] { opacity: 1; box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--iris); }
+@media (max-width: 760px) { #after { top: auto; bottom: calc(9vh + 26px); translate: none; right: 20px; left: 20px; text-shadow: 0 0 20px #000; } #rt { font-size: clamp(40px, 12.5vw, 60px); margin-bottom: 6px; } #relcap p { margin-bottom: 12px; } #relcap .row { margin-bottom: 14px; } .cap.left, .cap.right { bottom: calc(9vh + 22px); } .six button { width: 42px; height: 42px; } #relcap .btn { padding: 0 16px; } }
+</style>
+</head>
+<body>
+<canvas class="set" id="gl" role="img" aria-label="The black mask of CEO1.9 in the dark. It turns to follow you."></canvas>
+<section id="after" aria-hidden="true"><h2>There you are.</h2><p>Most people never get this close. Now you know who you’re listening to.</p><div class="row"><a class="btn warm" href="https://open.spotify.com/intl-fr/artist/6pI0ipVy6K41YWoHqZVowd" target="_blank" rel="noopener">Follow on Spotify</a><button class="btn" id="again" type="button">Close the mask</button></div></section>
+<script type="module">
+import * as C from './shared/cine.js';
+import { dustIntro } from './shared/intro-dust.js';
+import { releases, reducedMotion } from './shared/content.js';
+const { THREE, clamp, mix, smooth, win } = C, $ = s => document.querySelector(s);
+const set = C.createSet($('#gl'), { fov: 30, exposure: 1.05, bloom: .16, vignette: .5 }), { scene, camera } = set;
+const intro = dustIntro(set, { line: 'You’ve heard me. Now look at me.' });
+scene.background = new THREE.Color(0x000000);
+C.softboxEnv(set, [{ pos: [-4, 2.2, 3], size: [1.6, 4.6], i: 7 }, { pos: [5, 1, -1.2], size: [.8, 6], i: 10, color: 0xdfe9ff }, { pos: [0, 6, .6], size: [5, 1], i: 5 }, { pos: [3.4, -2.4, 4], size: [2, .5], i: 1.6, color: 0xffc897 }], { ambient: 0x06080b, intensity: .9 });
+const R0 = .345, R1 = .63, RS = (R1 - R0) / 6; // the six releases, equal parts of the reel
+const F = C.film({ vh: 1200, scenes: [{ at: 0, name: 'CEO1.9' }, { at: .17, name: 'No face' }, { at: R0 + RS * .5, name: 'Six releases' }, { at: .725, name: 'Quiet' }, { at: .83, name: 'You stayed' }, { at: 1, name: 'Lift it' }], cue: 'Scroll', caps: [
+  { from: .02, to: .1, pos: 'low', html: 'You know the voice.' },
+  { from: .135, to: .305, pos: 'left', html: '<h2>No face,<br>on purpose.</h2><p>Move around it. Look at the mask long enough and it starts to look back at you.</p>' },
+  { from: .335, to: .64, pos: 'left', html: `<div id="relcap"><h2 id="rt"></h2><p id="rw"></p><div class="row"><a class="btn solid" id="rs" target="_blank" rel="noopener">Listen on Spotify</a><a class="btn" id="ry" target="_blank" rel="noopener">Watch</a></div><div class="six" aria-label="Six releases">${releases.map((r, i) => `<button type="button" data-r="${i}" aria-label="${r.title}"><img src="${r.cover}" alt=""></button>`).join('')}</div></div>` },
+  { from: .695, to: .768, pos: 'right', html: '<h2>Quiet.</h2><p>This part is between us.</p>' },
+  { from: .795, to: .868, pos: 'left', html: '<h2>You stayed.</h2><p>Everybody asks who is under there. Most of them leave before the answer.</p>' },
+  { from: .95, to: 1, pos: 'full', html: '<div id="ask"><p>Go on. Lift it.</p><button class="btn" id="hold"><span>Hold to lift the mask</span></button></div>' },
+] });
+
+/* Air: a glow that breathes behind him, and the white of the shoot */
+const air = new THREE.Mesh(new THREE.PlaneGeometry(44, 26), new THREE.ShaderMaterial({ depthWrite: false, uniforms: { uC: { value: new THREE.Color(.5, .6, .75) }, uG: { value: 0 }, uW: { value: 0 }, uP: { value: new THREE.Vector2(0, 0) } }, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'uniform vec3 uC; uniform float uG, uW; uniform vec2 uP; varying vec3 vP; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } void main(){ float d = length((vP.xy - uP) * vec2(.8, 1.)); float g = exp(-d * d / 9.) * .075 + exp(-d * d / 40.) * .022; vec3 c = uC * g * uG; float fl = smoothstep(-2.4, -4.6, vP.y); vec3 w = mix(vec3(1.5, 1.49, 1.56), vec3(.62, .62, .67), clamp(d / 11., 0., 1.)); w = mix(w, w * .82, fl); c = mix(c, w, uW); gl_FragColor = vec4(c + (h(gl_FragCoord.xy) - .5) * .0022, 1.); }' })); air.position.z = -6.5; air.renderOrder = -10; scene.add(air);
+const motes = C.dust(C.mobile ? 160 : 420, [9, 5, 8], { size: .022, color: 0xaebccd, o: .5 }); motes.position.z = -.5; scene.add(motes);
+const shaft = C.beam(7, .15, 2.1, 0xcfdcf2, .16); shaft.position.set(-2.2, 3.6, -1.6); shaft.rotation.z = .42; scene.add(shaft);
+
+/* The mask on a bust, with the chain around the collar */
+const M = C.maskModel({ bust: true, satin: true }), LOOK = new THREE.Group(); LOOK.add(M.root); scene.add(LOOK);
+const nk = []; for (let i = 0; i <= 40; i++) { const a = (i / 40 * 2 - 1) * 2.75, f = Math.pow((1 + Math.cos(a)) / 2, 1.7); nk.push(new THREE.Vector3(Math.sin(a) * (.405 + .05 * f), -.735 - f * .5, Math.cos(a) * (.4 + .06 * f) - .075)); }
+{ M.root.updateMatrixWorld(true); const jk = M.head.children.at(-1), rc = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), R = nk.map(p => { o.set(0, p.y, -.09); d.set(p.x, 0, p.z + .09).normalize(); rc.set(o, d); const hs = rc.intersectObject(jk, false); return hs.length ? hs.at(-1).distance + .034 : Math.hypot(p.x, p.z + .09); }); nk.forEach((p, i) => { const w = [-2, -1, 0, 1, 2].map(k => R[C.clamp(i + k, 0, 40)]), r = Math.max(R[i], w.reduce((a, b) => a + b) / 5), l = Math.hypot(p.x, p.z + .09); p.set(p.x / l * r, p.y, (p.z + .09) / l * r - .09); }); } // the chain lies on the cloth
+const neck = C.chainAlong(new THREE.CatmullRomCurve3(nk), { size: .085, material: C.diamond({ env: 1.9 }) }); LOOK.add(neck);
+const sparks = C.glints(nk.filter((_, i) => i > 8 && i < 32).flatMap(p => [0, 1].map(() => [p.x + (Math.random() - .5) * .05, p.y + (Math.random() - .5) * .05, p.z + .045])), { size: .05 }); LOOK.add(sparks);
+const key = new THREE.SpotLight(0xf2f4ff, 26, 0, .5, .8, 1.5); key.position.set(-2.4, 2.4, 2.6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0006; key.shadow.radius = 5; scene.add(key, key.target);
+const rim = new THREE.SpotLight(0xbfd6ff, 40, 0, .6, .8, 1.5); rim.position.set(2.6, 1.2, -2.2); scene.add(rim, rim.target);
+const mood = new THREE.PointLight(0xffffff, 0, 6, 1.4); mood.position.set(1.5, .1, 1.3); scene.add(mood);
+const you = new THREE.PointLight(0xe3914f, 0, 3.2, 1.6); scene.add(you);
+/* C E [mask] 1 . 9 : he is the O */
+const T = new THREE.Group(); scene.add(T); const tl = await C.sign('CE', { height: 1.56, glow: .9 }), tr = await C.sign('1.9', { height: 1.56, glow: .9 }); { const w = m => m.geometry.parameters.width; tl.position.x = -.4 - w(tl) / 2 + .08; tr.position.x = .4 + w(tr) / 2 - .08; T.add(tl, tr); } T.position.set(0, .02, -.32);
+
+/* Dust: it leaves the chain of the intro, becomes the mask, and carries the cuts */
+const N = C.mobile ? 13000 : 32000, A = [], D = [], S = [];
+for (let i = 0; i < N; i++) { A.push(...M.sample()); const r = 1.2 + Math.pow(Math.random(), .6) * 4.5, t = Math.random() * 6.28, h = (Math.random() - .5) * 4.4; D.push(Math.cos(t) * r, h, Math.sin(t) * r); S.push(Math.random()); }
+const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); pg.setAttribute('d', new THREE.Float32BufferAttribute(D, 3)); pg.setAttribute('s', new THREE.Float32BufferAttribute(S, 1));
+const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uA: { value: 0 }, uP: { value: new THREE.Vector3() }, uC: { value: new THREE.Color(1, 1, 1) }, uH: { value: innerHeight }, uE: { value: 0 }, uO: { value: 0 } },
+  vertexShader: `attribute vec3 d; attribute float s; uniform float uT, uA, uH, uE; uniform vec3 uP; varying float vW, vS; vec3 fl(vec3 p){ return vec3(sin(p.y * 1.7 + uT * .3) + cos(p.z * 2.3), sin(p.z * 1.9 + uT * .26) + cos(p.x * 2.1), sin(p.x * 1.6 + uT * .34) + cos(p.y * 2.6)); }
+    void main(){ float ka = smoothstep(s * .6, s * .6 + .4, uA); vec3 q = d + fl(d) * .16; q = mix(q, position * (1.02 + .05 * s * uE), ka); q += fl(q * 1.4 + s * 3.) * 4. * ka * (1. - ka) * .28;
+      vec4 w = modelMatrix * vec4(q, 1.); vec3 o = w.xyz - uP; float l = length(o); vW = smoothstep(.62, .0, l); w.xyz += normalize(o + 1e-4) * vW * .14; vS = s; vec4 m = viewMatrix * w; gl_Position = projectionMatrix * m; gl_PointSize = (.0045 + .012 * pow(s, 9.)) * (1. + vW * .9) * uH * projectionMatrix[1][1] / -m.z * .5; }`,
+  fragmentShader: 'uniform vec3 uC; uniform float uO; varying float vW, vS; void main(){ float r = length(gl_PointCoord - .5); float a = smoothstep(.5, .05, r); gl_FragColor = vec4(mix(uC, vec3(1.6, .72, .28), vW) * a * (.28 + vS * .5) * uO, 1.); }' });
+const P = new THREE.Points(pg, pm); P.frustumCulled = false; LOOK.add(P);
+
+/* One sleeve at a time, a record that turns with the music, and its picture on the mask */
+const PK = C.picker(set), black = new THREE.MeshPhysicalMaterial({ color: 0x07090b, roughness: .16, metalness: .2, clearcoat: 1 }), groove = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 512, 512); for (let r = 92; r < 250; r += 2.4) { x.strokeStyle = `rgb(${r % 26 < 3 ? 50 : 96 + Math.random() * 70 | 0} 0 0)`; x.strokeStyle = `hsl(0 0% ${r % 30 < 3 ? 18 : 34 + Math.random() * 28}%)`; x.lineWidth = 1.2; x.beginPath(); x.arc(256, 256, r, 0, 7); x.stroke(); } const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; })();
+const slabs = releases.map(r => { const g = new THREE.Group(), map = C.img(r.cover); const b = new THREE.Mesh(new C.RoundedBoxGeometry(1.02, 1.02, .03, 4, .01), black), f = new THREE.Mesh(new THREE.PlaneGeometry(.985, .985), new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .72, roughness: .34, metalness: 0, envMapIntensity: .25 })); f.position.z = .0165; const bk = new THREE.Mesh(new THREE.PlaneGeometry(.985, .985), new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: .5 })); bk.rotation.y = Math.PI; bk.position.z = -.0165;
+  const disc = new THREE.Group(), vy = new THREE.Mesh(new THREE.CylinderGeometry(.475, .475, .006, 90), [new THREE.MeshStandardMaterial({ color: 0x050607 }), new THREE.MeshPhysicalMaterial({ color: 0x0a0b0d, roughness: .3, metalness: .35, bumpMap: groove, bumpScale: 2.2, clearcoat: .7, clearcoatRoughness: .2 }), new THREE.MeshStandardMaterial({ color: 0x050607 })]); vy.rotation.x = Math.PI / 2; const lb = new THREE.Mesh(new THREE.CircleGeometry(.165, 48), new THREE.MeshStandardMaterial({ map, roughness: .5, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .3 })); lb.position.z = .0036; const ho = new THREE.Mesh(new THREE.CircleGeometry(.014, 20), new THREE.MeshBasicMaterial({ color: 0 })); ho.position.z = .004; disc.add(vy, lb, ho); disc.position.z = -.022; g.add(b, f, bk, disc); g.userData.disc = disc; g.userData.map = map; g.visible = false; scene.add(g); return PK.add(g, `Listen to ${r.title}`, () => C.openPanel('music', r.id)); });
+
+/* The shoot, in relief */
+const f11 = await C.figure(11, { height: 2.5, boost: 1.6, env: .6 }), f02 = await C.figure(2, { height: 1.55, boost: 1.6, env: 1.1 }), f01 = await C.figure(1, { height: 1.5, boost: 1.35, env: .5, relief: .12 });
+f11.position.set(-.86, -1.86, .1); f11.rotation.y = .12; f02.position.set(.62, -.78, 0); f02.rotation.y = -.28; f01.position.set(0, -.82, 0); scene.add(f11, f02, f01);
+const mir = f02.clone(); mir.material = f02.material.clone(); mir.material.transparent = true; mir.material.opacity = .13; mir.material.alphaToCoverage = false; mir.scale.y = -1; mir.position.y = f02.position.y - .012; mir.castShadow = false; scene.add(mir);
+const shc = document.createElement('canvas'); shc.width = 256; shc.height = 64; { const x = shc.getContext('2d'); x.setTransform(1, 0, 0, .25, 0, 0); const g = x.createRadialGradient(128, 128, 0, 128, 128, 126); g.addColorStop(0, 'rgb(12 13 18/.85)'); g.addColorStop(.4, 'rgb(12 13 18/.42)'); g.addColorStop(1, 'rgb(12 13 18/0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }
+const shade = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shc), transparent: true, depthWrite: false })); shade.position.set(.62, -.8, -.05); scene.add(shade); f02.renderOrder = 3; mir.renderOrder = 2; shade.renderOrder = 1;
+const eye = C.spot(f01, 1, .592, .415).add(f01.position); eye.z += .1;
+const catchL = new THREE.PointLight(0xffb070, 0, .5, 1.6); catchL.position.copy(eye).add(new THREE.Vector3(.05, .03, .16)); scene.add(catchL);
+
+const keys = n => [{ at: 0, p: [0, .08, n ? 8.6 : 5.7], t: [0, n ? -.1 : -.04, 0] }, { at: .06, p: [0, .02, n ? 8 : 4.8], t: [0, n ? -.1 : -.02, 0] }, { at: .105, p: [0, .0, n ? 7.2 : 4.1], t: [0, -.04, 0] }, { at: .19, p: n ? [-1.9, .1, 4.5] : [-2.0, .2, 2.5], t: n ? [0, -.72, 0] : [-.4, -.07, 0], fov: 32 }, { at: .29, p: n ? [-.9, -.3, 4.5] : [-1.3, -.22, 2.7], t: n ? [0, -.72, 0] : [-.44, -.09, 0], fov: 32 }, { at: R0, p: [0, .06, 4.5], t: n ? [0, -.36, 0] : [.3, -.03, 0], fov: 32 }, { at: R1, p: [n ? 0 : .3, -.02, 4.5], t: n ? [0, -.36, 0] : [.3, -.03, 0], fov: 32 }, { at: .7, p: [n ? -.6 : -.3, -.05, n ? 4.4 : 3.9], t: n ? [-.6, -.3, 0] : [.06, -.12, 0], fov: 32, hold: true }, { at: .775, p: [n ? -.5 : .1, -.05, n ? 4.1 : 3.6], t: n ? [-.6, -.27, 0] : [.06, -.1, 0], fov: 32, hold: true }, { at: .79, p: [n ? .62 : -.35, .0, n ? 4.8 : 4.2], t: n ? [.62, -.42, 0] : [-.02, -.1, 0], fov: 32, hold: true }, { at: .87, p: [n ? .62 : .15, .0, n ? 4.5 : 3.85], t: n ? [.62, -.4, 0] : [0, -.1, 0], fov: 32, hold: true }, { at: .885, p: [0, .02, n ? 5.4 : 4.4], t: [0, n ? -.5 : -.16, 0], fov: 32, hold: true }, { at: 1, p: [0, 0, n ? 4.7 : 3.45], t: [0, n ? -.52 : -.2, 0], fov: 32 }];
+const cams = [C.rail(keys(false), 30), C.rail(keys(true), 30)];
+const push = new THREE.Vector3(), ray = new THREE.Raycaster(), pl = new THREE.Plane(new THREE.Vector3(0, 0, 1), -.55), hit = new THREE.Vector3(), nv = new THREE.Vector2(), col = new THREE.Color(), whiteC = new THREE.Color(1, 1, 1), coldC = new THREE.Color(.5, .62, .8), card = new THREE.Object3D(); let h = 0, holding = false, latched = false, cur = -1, on = 0, kick = 0, flash = 0, wh = false, W = 0, spin = 0; scene.add(card);
+const btn = $('#hold'), start = () => { if (!holding) C.score.hit('low'); holding = true; }, dn = e => { if (e.type === 'keydown' && ![' ', 'Enter'].includes(e.key)) return; e.preventDefault(); start(); }; btn.addEventListener('pointerdown', dn); btn.addEventListener('keydown', dn); for (const n of ['pointerup', 'pointercancel', 'blur', 'keyup']) addEventListener(n, () => { holding = false; }); btn.addEventListener('contextmenu', e => e.preventDefault());
+/* touch the mask: it feels it. At the end, holding the mask itself works too */
+addEventListener('pointerdown', e => { if (C.isOpen() || e.button || PK.hot || !document.body.classList.contains('live') || !(e.target === set.canvas || e.target === document.body || e.target === document.documentElement || e.target.classList.contains('reel'))) return; if (F.p > .94) { if (e.pointerType === 'mouse' && !document.body.classList.contains('open')) { e.preventDefault(); start(); } return; } if (F.p > .05 && F.p < .33 || F.p > .9) { kick = 1; C.score.hit('chain'); } });
+$('#again').onclick = () => { latched = false; }; const goRel = i => F.go(R0 + RS * (clamp(i, 0, 5) + .5)); $('.six').onclick = e => { const b = e.target.closest('[data-r]'); if (b) goRel(+b.dataset.r); };
+addEventListener('keydown', e => { if (C.isOpen() || F.p < R0 - .02 || F.p > R1 + .02) return; if (e.key === 'ArrowRight') goRel(cur + 1); if (e.key === 'ArrowLeft') goRel(cur - 1); });
+window.film = { F, set, M, lift: () => { latched = true; h = 1; } };
+
+let ready = false;
+C.run(set, (t, dt) => { if (!ready) { intro.join(); ready = true; } const p = F.update(dt), live = document.body.classList.contains('live'), nar = innerWidth < innerHeight; on += ((live ? 1 : 0) - on) * (1 - Math.exp(-dt * .9)); const e = C.score.energy(t);
+  const op = Math.max(smooth(.5, .93, on), smooth(.03, .08, p)); // he takes shape as soon as you are in
+  const atEnd = p > .94; h = clamp(h + (atEnd && (holding || latched) ? dt / 2.6 : -dt / 1.1)); if (h >= 1) latched = latched || holding; if (!atEnd) latched = false; btn.style.setProperty('--h', h); document.body.classList.toggle('open', h > .97); $('#after').inert = h < .97; $('#after').setAttribute('aria-hidden', h < .97);
+  const L = smooth(0, .55, h), R = smooth(.5, .9, h), ex = smooth(.55, 1, h); // lift, then reveal
+  const v = cams[+nar](p); v[0] = mix(v[0], eye.x + .02 - .12, ex); v[1] = mix(v[1], eye.y, ex); v[2] = mix(v[2], 1.95, ex); v[3] = mix(v[3], eye.x - (innerWidth > 760 ? .3 : 0), ex); v[4] = mix(v[4], eye.y - (innerWidth > 760 ? .06 : .22), ex); C.shoot3d(camera, v, t, { par: mix(.32, .06, ex), hand: .005 }); intro.tick(t, dt);
+  nv.set(C.pointer.tx, C.pointer.ty); ray.setFromCamera(nv, camera); if (ray.ray.intersectPlane(pl, hit)) { hit.clampLength(0, 2.4); you.position.lerp(push.set(hit.x, hit.y, .95), .12); pm.uniforms.uP.value.lerp(hit, .15); }
+  /* cuts: dark, white, dark */
+  const w = p > .782 && p < .876; if (w !== wh) { wh = w; if (live && !reducedMotion) flash = w ? 1 : .0; C.score.hit('shutter'); document.body.classList.toggle('day', w); } W = w ? 1 : 0; flash *= Math.exp(-dt * 5); set.grade.uFlash.value = flash * .9; set.grade.uVig.value = w ? .12 : .5; set.bloomPass.strength = w ? .02 : .16;
+  const rel = win(.315, .66, p, .03), gone = smooth(.645, .668, p) * (1 - smooth(.905, .935, p)); // the mask leaves for the two portraits
+  const solid = op * (1 - gone);
+  /* it looks at you, and at what you are listening to */
+  kick *= Math.exp(-dt * 3); LOOK.rotation.y += ((C.pointer.x * .5 * (.4 + .6 * smooth(.09, .2, p)) + Math.sin(t * .35) * .05 + (p > .15 && p < .31 ? -.22 : 0) + rel * (nar ? 0 : .2)) - LOOK.rotation.y) * .06; LOOK.rotation.x += ((-C.pointer.y * .2 + Math.sin(t * .5) * .02 + (nar ? rel * .12 : 0)) - LOOK.rotation.x) * .06; LOOK.position.y = Math.sin(t * .6) * .012 + (nar ? rel * 1.0 : 0); LOOK.position.z = -kick * .07 - (nar ? rel * 2.3 : 0);
+  M.root.visible = R < .6 && solid > .004; M.head.visible = p > .108 || gone > 0; neck.visible = sparks.visible = M.root.visible && M.head.visible && L < .5; M.lift.rotation.x = -L * 1.25; M.lift.position.y = .3 + L * .22; M.lift.position.z = -.05 + L * .1; scene.environmentIntensity = w ? 1.1 : .9 * solid * (1 - R * .75) + .55 * win(.68, .782, p, .02); sparks.material.uniforms.uT.value = t; sparks.material.uniforms.uO.value = solid * .8;
+  const headIn = smooth(.108, .15, p); M.head.children.forEach(m => { m.material.color.copy(m.userData.c ??= m.material.color.clone()).multiplyScalar(p < .3 ? headIn : 1); }); neck.material.envMapIntensity = 1.9 * (p < .3 ? headIn : 1);
+  /* dust */
+  pm.uniforms.uA.value = smooth(.1, .85, on) * (1 - smooth(.655, .7, p) * (1 - smooth(.872, .92, p))); pm.uniforms.uT.value = t; pm.uniforms.uE.value = e * 1.2 + kick * 3; const dark = 1 - smooth(.695, .725, p) * (1 - smooth(.876, .888, p)); pm.uniforms.uO.value = smooth(.35, 1, on) * (1 - R) * dark * Math.max(1 - op * (1 - smooth(.64, .66, p) * (1 - smooth(.93, .955, p))), kick * .9); P.visible = pm.uniforms.uO.value > .004;
+  motes.visible = shaft.visible = !w; motes.rotation.y = t * .012; motes.material.opacity = .5 * on * (1 - R); shaft.material.uniforms.o.value = .15 * on * (1 - R) * (.8 + e * .4) * (1 - rel * .5) * smooth(.08, .16, p);
+  const ta = (1 - smooth(.108, .132, p)) * smooth(.62, .97, on); T.visible = ta > .01; tl.material.opacity = tr.material.opacity = ta; const o = smooth(.62, .97, on); T.position.x = -C.pointer.x * .05; T.scale.setScalar(nar ? .7 : 1); T.position.y = nar ? -.0 : .02; const gap = nar ? .5 : .4; tl.position.x += (-gap - tl.geometry.parameters.width / 2 + .08 - (1 - o) * .35 - tl.position.x) * .2; tr.position.x += (gap + tr.geometry.parameters.width / 2 - .08 + (1 - o) * .35 - tr.position.x) * .2;
+  /* releases */
+  const st = clamp((p - R0) / RS, 0, 5.999), near = Math.floor(st), fr = st % 1; spin += dt * (.5 + e * 2.4);
+  slabs.forEach((g, i) => { const d = st - i, inn = i === 0 ? smooth(.315, R0 + .004, p) : smooth(-.1, .14, d), out = i === 5 ? smooth(.632, .655, p) : smooth(.88, 1.12, d), a = inn * (1 - out); g.visible = a > .004; g.userData.pick.off = a < .6; if (!g.visible) return; const bx = nar ? 0 : 1.24, by = nar ? -.3 : 0; g.position.set(bx + (1 - inn) * .7 - out * .25, by + (1 - inn) * -1.15 + out * .9, (nar ? .55 : .35) - (1 - inn) * 1.2 - out * 1.6); g.rotation.set((1 - inn) * -.7 + out * .8, (nar ? -.08 : -.36) + C.pointer.x * .22 + (1 - inn) * -.9, (1 - inn) * .12 - out * .1); const q = (PK.hot === g ? 1.03 : 1) * (nar ? .74 : 1); g.scale.lerp(push.setScalar(q), .14); const br = Math.pow(a, 1.6); g.children[1].material.color.setScalar(br * .14); g.children[1].material.emissiveIntensity = .72 * br; const dc = g.userData.disc; dc.position.x += ((nar ? .2 : .33) * smooth(.12, .4, i === 0 ? fr + (near > 0) + .3 : d) * (1 - out) - dc.position.x) * .08; dc.children[1].rotation.z = -spin; dc.children[1].material.emissiveIntensity = .3 * br; });
+  if (near !== cur) { cur = near; const r = releases[near]; $('#rt').textContent = r.title; $('#rw').textContent = r.feat ? `With ${r.feat}. ${r.when}.` : `${r.when}.`; $('#rs').href = r.spotify; $('#ry').href = r.youtube; document.querySelectorAll('.six button').forEach((b, i) => b.setAttribute('aria-current', i === near)); }
+  /* what the shell mirrors: the sleeve in front of it */
+  const rf = M.refl; { const g = slabs[near]; card.position.copy(g.position); card.position.z += .1; card.quaternion.copy(g.quaternion); card.scale.set(1.5, 1.5, 1); if (nar) card.position.z += .7; rf.uRefT.value = g.userData.map; rf.uRefG.value = 0; rf.uRefI.value = 1.7 * rel * smooth(.02, .2, near ? fr : 1) * (1 - (near === 5 ? 0 : smooth(.84, .98, fr))); } card.updateMatrixWorld(); rf.uRefM.value.copy(card.matrixWorld).invert();
+  if (live && on > .97 && !intro.video.paused) intro.video.pause();
+  col.set(releases[near].color); mood.color.lerp(col, .06); mood.intensity = rel * (4 + e * 7); air.material.uniforms.uC.value.lerp(rel > .3 ? col : coldC, .05); air.material.uniforms.uG.value = on * (1 - R) * (rel > .3 ? 1.5 + e : .82) * mix(1, .8, gone) * smooth(.3, .95, on); air.material.uniforms.uW.value = W; air.material.uniforms.uP.value.set(v[3] * .5 + (rel > .3 && !nar ? 1.6 * rel : 0), .3);
+  pm.uniforms.uC.value.lerp(col.set(0xe8f0ff), .05);
+  key.intensity = w ? 20 : (26 + e * 8) * Math.max(solid, win(.685, .782, p, .012)) * (1 - R * .55); key.position.x = w ? -1.4 : -2.4; rim.intensity = w ? 8 : 40 * Math.max(solid, .8 * win(.685, .782, p, .012)) * (1 - ex * .5); you.intensity = w ? 0 : (.9 + (holding ? 1.6 : 0)) * on * op;
+  f11.visible = p > .682 && p < .782; { const a = smooth(.684, .706, p); f11.material.color.setScalar(1.6 * a); f11.material.envMapIntensity = .6 * a; }
+  f02.visible = mir.visible = shade.visible = w; f02.material.color.setScalar(1.35);
+  f01.visible = R > .02; f01.material.color.setScalar(1.35 * R); f01.material.envMapIntensity = .5 * R; catchL.intensity = ex * (.25 + Math.max(0, C.pointer.x + 1) * .08); catchL.position.x = eye.x + C.pointer.x * .1;
+  set.grade.uFade.value = Math.max(win(.42, .62, h, .08) * .92, smooth(.772, .782, p) * (1 - smooth(.782, .783, p)));
+  C.score.cutoff(mix(18000, 420, Math.max(smooth(.02, .5, h) * (1 - R), .85 * win(.68, .782, p, .02))), .15);
+});
+await intro.choose();
+</script>
+</body>
+</html>
